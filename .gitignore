@@ -1,0 +1,9 @@
+node_modules
+dist
+
+# secrets: keep only the placeholder template
+.env
+.env.*
+!.env.example
+
+*.log
