@@ -5,9 +5,22 @@ import mongoose from "mongoose";
 import auth from "./auth.js";
 import { projects, tasks } from "./resources.js";
 
+const { MONGODB_URI, JWT_SECRET, PORT = 5000 } = process.env;
+if (!MONGODB_URI || !JWT_SECRET) {
+  console.error("MONGODB_URI and JWT_SECRET must be set (server/.env locally, hosting env vars in production)");
+  process.exit(1);
+}
+
+// One shared connection promise; a failed attempt is cleared so the next request retries.
+let connecting;
+const connect = () => (connecting ??= mongoose.connect(MONGODB_URI, { dbName: "lifeflow", serverSelectionTimeoutMS: 10000 }).catch((e) => { connecting = null; throw e; }));
+
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.use(express.json());
+// Serverless (Vercel): no startup phase, so connect lazily per instance before handling requests.
+// readyState 0 = dropped while the instance was idle: discard the stale resolved promise and reconnect.
+if (process.env.VERCEL) app.use((req, res, next) => { if (mongoose.connection.readyState === 0) connecting = null; connect().then(() => next(), next); });
 
 app.get("/api/health", (req, res) => {
   const states = ["disconnected", "connected", "connecting", "disconnecting"];
@@ -28,19 +41,17 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
-const { MONGODB_URI, JWT_SECRET, PORT = 5000 } = process.env;
-if (!MONGODB_URI || !JWT_SECRET) {
-  console.error("MONGODB_URI and JWT_SECRET must be set in server/.env");
-  process.exit(1);
+// Local dev / long-running hosts (Render etc.): connect first, then listen on the host's PORT.
+if (!process.env.VERCEL) {
+  try {
+    await connect();
+    console.log(`MongoDB connected (db: ${mongoose.connection.name})`);
+  } catch (e) {
+    // e.message can echo host details but not the password
+    console.error("MongoDB connection failed:", e.message);
+    process.exit(1);
+  }
+  app.listen(PORT, () => console.log(`Server on port ${PORT}`));
 }
 
-try {
-  await mongoose.connect(MONGODB_URI, { dbName: "lifeflow", serverSelectionTimeoutMS: 10000 });
-  console.log(`MongoDB connected (db: ${mongoose.connection.name})`);
-} catch (e) {
-  // e.message can echo host details but not the password
-  console.error("MongoDB connection failed:", e.message);
-  process.exit(1);
-}
-
-app.listen(PORT, () => console.log(`Server on http://localhost:${PORT}`));
+export default app; // Vercel entry point
