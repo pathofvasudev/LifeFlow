@@ -1,0 +1,7 @@
+{
+  "appId": "com.vasudevpalyala.lifeflow",
+  "appName": "LifeFlow",
+  "webDir": "dist",
+  "server": { "androidScheme": "https" },
+  "android": { "minWebViewVersion": 111 }
+}

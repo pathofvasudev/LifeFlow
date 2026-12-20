@@ -1,15 +1,13 @@
 import { useState } from "react";
-import { api } from "./api.js";
 import { Badge, btn, btnDangerGhost, btnPrimary, btnSm, card, day, Empty, Field, fmt, FormModal, input, overdue, PRIORITY, TASK_STATUS } from "./ui.jsx";
 
-function TaskForm({ task, projects, onClose, reload }) {
+function TaskForm({ task, projects, onClose, write }) {
   const [f, setF] = useState({ projectId: task.projectId ?? projects[0]._id, title: task.title ?? "", description: task.description ?? "", status: task.status ?? "Todo", priority: task.priority ?? "Medium", dueDate: day(task.dueDate) });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return (
     <FormModal title={task._id ? "Edit task" : "New task"} onClose={onClose}
       onSubmit={async () => {
-        await api(task._id ? `/tasks/${task._id}` : "/tasks", { method: task._id ? "PUT" : "POST", body: { ...f, dueDate: f.dueDate || null } });
-        await reload();
+        await write("tasks", task._id ? "PUT" : "POST", task._id, { ...f, dueDate: f.dueDate || null });
       }}>
       <Field label="Title"><input className={input} value={f.title} onChange={set("title")} required /></Field>
       <Field label="Description"><textarea className={input} rows={2} value={f.description} onChange={set("description")} /></Field>
@@ -23,19 +21,20 @@ function TaskForm({ task, projects, onClose, reload }) {
   );
 }
 
-export default function Tasks({ projects, tasks, reload }) {
+export default function Tasks({ projects, tasks, write }) {
   const [edit, setEdit] = useState(null); // {} = new task
   const [del, setDel] = useState(null);
   const [flt, setFlt] = useState({ projectId: "", status: "", priority: "" });
   const [err, setErr] = useState("");
   const setF = (k) => (e) => setFlt({ ...flt, [k]: e.target.value });
-  const shown = tasks.filter((t) => Object.entries(flt).every(([k, v]) => !v || t[k] === v));
+  // a filtered project can disappear on refresh (deleted elsewhere): treat it as "All projects"
+  const projectFilter = projects.some((p) => p._id === flt.projectId) ? flt.projectId : "";
+  const shown = tasks.filter((t) => Object.entries({ ...flt, projectId: projectFilter }).every(([k, v]) => !v || t[k] === v));
   const pname = (id) => projects.find((p) => p._id === id)?.title ?? "—";
 
   async function toggle(t) {
     try {
-      await api(`/tasks/${t._id}`, { method: "PUT", body: { status: t.status === "Completed" ? "Todo" : "Completed" } });
-      await reload();
+      await write("tasks", "PUT", t._id, { status: t.status === "Completed" ? "Todo" : "Completed" });
       setErr("");
     } catch (e) { setErr(e.message); }
   }
@@ -46,7 +45,7 @@ export default function Tasks({ projects, tasks, reload }) {
         <button className={btnPrimary} disabled={!projects.length} title={projects.length ? "" : "Create a project first"} onClick={() => setEdit({})}>New task</button>
       </div>
       <div className={card + " grid gap-3 p-3 sm:grid-cols-3"}>
-        <select className={input} aria-label="Filter by project" value={flt.projectId} onChange={setF("projectId")}>
+        <select className={input} aria-label="Filter by project" value={projectFilter} onChange={setF("projectId")}>
           <option value="">All projects</option>{projects.map((p) => <option key={p._id} value={p._id}>{p.title}</option>)}
         </select>
         <select className={input} aria-label="Filter by status" value={flt.status} onChange={setF("status")}>
@@ -78,10 +77,10 @@ export default function Tasks({ projects, tasks, reload }) {
             ))}
           </ul>
         )}
-      {edit && <TaskForm task={edit} projects={projects} onClose={() => setEdit(null)} reload={reload} />}
+      {edit && <TaskForm task={edit} projects={projects} onClose={() => setEdit(null)} write={write} />}
       {del && (
         <FormModal title="Delete task?" danger submitLabel="Delete" onClose={() => setDel(null)}
-          onSubmit={async () => { await api(`/tasks/${del._id}`, { method: "DELETE" }); await reload(); }}>
+          onSubmit={() => write("tasks", "DELETE", del._id)}>
           <p className="text-sm text-muted">“{del.title}” will be permanently deleted.</p>
         </FormModal>
       )}

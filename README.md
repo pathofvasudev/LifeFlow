@@ -63,18 +63,21 @@ Students and small teams often juggle assignments, project work and deadlines ac
 ```
 LifeFlow/
 ├── client/                # React + Vite frontend
-│   └── src/               # App, Auth, Dashboard, Projects, Tasks, Analytics, api.js, ui.jsx
+│   ├── src/               # App, Auth, Dashboard, Projects, Tasks, Analytics, api.js, sync.js, pull.jsx, ui.jsx
+│   ├── android/           # Capacitor Android project (wraps the same web build)
+│   ├── capacitor.config.json
+│   └── vercel.json        # rewrites /api/* to the backend
 ├── server/                # Express API
 │   ├── index.js           # app setup, MongoDB connection, routes, error handler
 │   ├── models.js          # User, Project, Task schemas
 │   ├── auth.js            # register / login / me and JWT middleware
 │   └── resources.js       # projects and tasks CRUD
-└── docs/screenshots/      # README images
+└── docs/                  # documentation, screenshots/, presentation
 ```
 
 ## Installation and Setup
 
-**Prerequisites:** Node.js 18 or newer, npm, and a MongoDB database (a free MongoDB Atlas cluster works well).
+**Prerequisites:** Node.js 20.19 or newer (required by Vite 8 and Mongoose 9), npm, and a MongoDB database (a free MongoDB Atlas cluster works well).
 
 ```bash
 git clone <your-repository-url>
@@ -123,6 +126,17 @@ Open **http://localhost:5173**. The Vite dev server proxies `/api` requests to t
 
 To create a production build of the frontend: `cd client && npm run build`.
 
+## Documentation
+
+| Document | Content |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow and database models |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Every HTTP route, request and response |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Environment variables, commands, testing, Android build |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel layout and redeploy steps |
+| [docs/SECURITY.md](docs/SECURITY.md) | Implemented controls, audit findings, risks |
+| [docs/LifeFlow_Project_Presentation.pptx](docs/LifeFlow_Project_Presentation.pptx) | Project presentation |
+
 ## Limitations and Future Improvements
 
 **Current limitations**
@@ -131,7 +145,8 @@ To create a production build of the frontend: `cd client && npm run build`.
 - No password reset, email verification, token refresh or login rate limiting.
 - Task filters run in the browser over the full task list, and lists are not paginated.
 - Deleting a project also deletes its tasks.
-- There is no automated test suite in the repository.
+- There is no automated test suite in the repository. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#testing).
+- `npm audit` reports 1 high finding in `client/` (`tar`, build tool only). See [docs/SECURITY.md](docs/SECURITY.md).
 
 **Possible improvements**
 

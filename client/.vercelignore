@@ -1,0 +1,8 @@
+# Website deploys must not upload the native Android project, local builds or env files.
+# (.env.android is not needed: the website is built in the default production mode.)
+/android
+/dist
+node_modules
+.env
+.env.*
+*.log

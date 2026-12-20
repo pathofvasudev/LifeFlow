@@ -16,7 +16,8 @@ let connecting;
 const connect = () => (connecting ??= mongoose.connect(MONGODB_URI, { dbName: "lifeflow", serverSelectionTimeoutMS: 10000 }).catch((e) => { connecting = null; throw e; }));
 
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
+// https://localhost is the origin of the Capacitor Android WebView. Auth is a Bearer token (no cookies).
+app.use(cors({ origin: [process.env.CLIENT_URL || "http://localhost:5173", "https://localhost"] }));
 app.use(express.json());
 // Serverless (Vercel): no startup phase, so connect lazily per instance before handling requests.
 // readyState 0 = dropped while the instance was idle: discard the stale resolved promise and reconnect.
