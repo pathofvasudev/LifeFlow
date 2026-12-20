@@ -1,9 +1,20 @@
 node_modules
 dist
+.vercel
 
 # secrets: keep only the placeholder template
 .env
 .env.*
 !.env.example
+!client/.env.android
 
 *.log
+
+# Android: signing material, machine config and build output
+*.jks
+*.keystore
+keystore.properties
+local.properties
+google-services.json
+*.apk
+*.aab

@@ -1,15 +1,13 @@
 import { useState } from "react";
-import { api } from "./api.js";
 import { Badge, Bar, btn, btnDangerGhost, btnPrimary, btnSm, card, day, Empty, Field, fmt, FormModal, input, progress, PROJECT_STATUS } from "./ui.jsx";
 
-function ProjectForm({ project, onClose, reload }) {
+function ProjectForm({ project, onClose, write }) {
   const [f, setF] = useState({ title: project.title ?? "", description: project.description ?? "", status: project.status ?? "Planning", deadline: day(project.deadline) });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return (
     <FormModal title={project._id ? "Edit project" : "New project"} onClose={onClose}
       onSubmit={async () => {
-        await api(project._id ? `/projects/${project._id}` : "/projects", { method: project._id ? "PUT" : "POST", body: { ...f, deadline: f.deadline || null } });
-        await reload();
+        await write("projects", project._id ? "PUT" : "POST", project._id, { ...f, deadline: f.deadline || null });
       }}>
       <Field label="Title"><input className={input} value={f.title} onChange={set("title")} required /></Field>
       <Field label="Description"><textarea className={input} rows={3} value={f.description} onChange={set("description")} /></Field>
@@ -21,7 +19,7 @@ function ProjectForm({ project, onClose, reload }) {
   );
 }
 
-export default function Projects({ projects, tasks, reload }) {
+export default function Projects({ projects, tasks, write }) {
   const [edit, setEdit] = useState(null); // {} = new project
   const [del, setDel] = useState(null);
 
@@ -50,10 +48,10 @@ export default function Projects({ projects, tasks, reload }) {
           })}
         </div>
       ) : <Empty>No projects yet. Create your first one.</Empty>}
-      {edit && <ProjectForm project={edit} onClose={() => setEdit(null)} reload={reload} />}
+      {edit && <ProjectForm project={edit} onClose={() => setEdit(null)} write={write} />}
       {del && (
         <FormModal title="Delete project?" danger submitLabel="Delete" onClose={() => setDel(null)}
-          onSubmit={async () => { await api(`/projects/${del._id}`, { method: "DELETE" }); await reload(); }}>
+          onSubmit={() => write("projects", "DELETE", del._id)}>
           <p className="text-sm text-muted">“{del.title}” and its {progress(del, tasks).total} task(s) will be permanently deleted. This cannot be undone.</p>
         </FormModal>
       )}
